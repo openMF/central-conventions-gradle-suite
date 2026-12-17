@@ -1,0 +1,10 @@
+plugins {
+    id "org.mifos.conventions.gradle.boot.core"
+    id "org.mifos.conventions.gradle.boot.core.mapping"
+}
+
+dependencies {
+    api "org.springframework.boot:spring-boot-starter-validation"
+    api "org.springframework.boot:spring-boot-starter-cache"
+    api "org.springframework:spring-tx"
+}

@@ -1,6 +1,6 @@
-# central-conventions-gradle-suite
+# Mifos Build Conventions - Plugins
 
-_Placeholder — replace this line with a one-sentence description of what central-conventions-gradle-suite does._
+A suite of Gradle plugins for standardized project layouts and builds low configuration requirements.
 
 [![License](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
@@ -12,3 +12,18 @@ _Placeholder — replace this line with a one-sentence description of what centr
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Building the entire project
+```bash
+./gradlew clean build publish
+```
+
+## Profiling Gradle Builds
+```bash
+./gradlew build --profile
+```
+
+## Generate the documentation
+```bash
+./gradlew asciidoctorZip
+```
