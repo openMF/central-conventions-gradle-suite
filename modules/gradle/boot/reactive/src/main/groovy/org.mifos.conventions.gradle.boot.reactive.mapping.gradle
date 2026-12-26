@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-    api "org.mifos.commons:mifos-commons-boot-mapping:0.1.0-SNAPSHOT"
+    api "org.mifos.commons:central-commons-boot-mapping"
 }

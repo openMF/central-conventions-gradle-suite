@@ -7,5 +7,5 @@ description = "Mifos Initiative - Gradle Conventions - Project - Boot - Imperati
 group = "org.mifos.conventions.gradle"
 
 dependencies {
-    api project(":mifos-conventions-gradle-boot-layout")
+    api project(":central-conventions-gradle-boot-layout")
 }
