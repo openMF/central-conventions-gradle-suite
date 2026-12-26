@@ -7,5 +7,5 @@ dependencies {
     api "com.infobip:infobip-spring-data-jdbc-querydsl-boot-starter"
     api "io.github.openfeign.querydsl:querydsl-sql-spatial"
     api "io.github.openfeign.querydsl:querydsl-collections"
-    api "org.mifos.commons:mifos-commons-boot-persistence-relational-imperative:0.1.0-SNAPSHOT"
+    api "org.mifos.commons:central-commons-boot-persistence-relational-imperative"
 }

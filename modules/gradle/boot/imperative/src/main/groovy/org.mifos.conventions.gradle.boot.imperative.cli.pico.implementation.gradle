@@ -10,7 +10,7 @@ var category = project.layout.projectDirectory.asFile.parentFile.parentFile.pare
 var clazz = "org.mifos.mfg.infrastructure.application.cli.implementation.Main"
 
 dependencies {
-    api "org.mifos.commons:mifos-commons-boot-cli-pico:0.1.0-SNAPSHOT"
+    api "org.mifos.commons:central-commons-boot-cli-pico"
     api "info.picocli:picocli-spring-boot-starter"
     annotationProcessor "info.picocli:picocli-codegen"
 }

@@ -7,7 +7,7 @@ description = "Mifos Initiative - Gradle Conventions - Project - Boot - Layout"
 group = "org.mifos.conventions.gradle"
 
 dependencies {
-    api project(":mifos-conventions-gradle-boot-core")
+    api project(":central-conventions-gradle-boot-core")
 }
 
 gradlePlugin {

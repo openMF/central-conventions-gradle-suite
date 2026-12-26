@@ -3,9 +3,9 @@ plugins {
 }
 
 dependencies {
-    implementation "org.mifos.commons:mifos-commons-boot-persistence-redis-reactive:0.1.0-SNAPSHOT"
+    implementation "org.mifos.commons:central-commons-boot-persistence-redis-reactive"
 
     // TODO: finish this!
 
-    testImplementation "org.mifos.commons:mifos-commons-boot-testing:0.1.0-SNAPSHOT"
+    testImplementation "org.mifos.commons:central-commons-boot-testing"
 }
