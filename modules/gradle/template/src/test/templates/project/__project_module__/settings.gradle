@@ -14,7 +14,7 @@ buildscript {
     }
 
     dependencies {
-        classpath "org.mifos.conventions:mifos-conventions-gradle-boot-layout:0.1.0-SNAPSHOT"
+        classpath "org.mifos.conventions:mifos-conventions-gradle-boot-layout"
     }
 }
 

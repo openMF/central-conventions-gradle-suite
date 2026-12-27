@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    api "org.mifos.commons:mifos-commons-boot-cli-shell:0.1.0-SNAPSHOT"
+    api "org.mifos.commons:central-commons-boot-cli-shell"
     api "org.springframework.shell:spring-shell-starter"
 }

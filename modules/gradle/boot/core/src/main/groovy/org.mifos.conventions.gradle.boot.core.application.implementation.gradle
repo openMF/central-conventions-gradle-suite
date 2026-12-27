@@ -14,8 +14,8 @@ plugins {
 //}
 
 dependencies {
-    implementation "org.mifos.commons:mifos-commons-boot-application:0.1.0-SNAPSHOT"
-    implementation "org.mifos.commons:mifos-commons-boot-debug:0.1.0-SNAPSHOT"
+    implementation "org.mifos.commons:central-commons-boot-application"
+    implementation "org.mifos.commons:central-commons-boot-debug"
 
     implementation "org.springframework.boot:spring-boot-autoconfigure"
     implementation "org.springframework.boot:spring-boot-starter"

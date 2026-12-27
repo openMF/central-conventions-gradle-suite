@@ -117,7 +117,7 @@ dependencies {
         api "org.springframework.boot:spring-boot-starter-webflux"
 
         if(mifosSdkUsecasesEnabled) {
-            api "org.mifos.commons:mifos-commons-boot-operation-core:0.1.0-SNAPSHOT"
+            api "org.mifos.commons:central-commons-boot-operation-core"
         }
     }
 

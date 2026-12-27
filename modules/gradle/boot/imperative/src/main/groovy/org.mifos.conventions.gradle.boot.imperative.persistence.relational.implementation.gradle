@@ -13,5 +13,5 @@ dependencies {
     // TODO: this is just to make the applications work for now; remove later
     implementation "com.h2database:h2"
 
-    testImplementation "org.mifos.commons:mifos-commons-boot-testing:0.1.0-SNAPSHOT"
+    testImplementation "org.mifos.commons:central-commons-boot-testing"
 }

@@ -10,5 +10,5 @@ dependencies {
     // testImplementation "io.projectreactor.tools:blockhound-junit-platform"
     testImplementation "io.projectreactor:reactor-test"
     testImplementation "org.testcontainers:r2dbc"
-    testImplementation "org.mifos.commons:mifos-commons-boot-testing:0.1.0-SNAPSHOT"
+    testImplementation "org.mifos.commons:central-commons-boot-testing"
 }

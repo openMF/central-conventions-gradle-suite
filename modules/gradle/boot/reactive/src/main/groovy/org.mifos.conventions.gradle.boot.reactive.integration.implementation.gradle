@@ -5,5 +5,5 @@ plugins {
 dependencies {
     implementation "org.apache.camel.springboot:camel-reactive-streams-starter"
 
-    testImplementation "org.mifos.commons:mifos-commons-boot-testing:0.1.0-SNAPSHOT"
+    testImplementation "org.mifos.commons:central-commons-boot-testing"
 }

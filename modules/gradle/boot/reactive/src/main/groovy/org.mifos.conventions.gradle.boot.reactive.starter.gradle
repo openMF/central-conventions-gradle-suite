@@ -3,5 +3,5 @@ plugins {
 }
 
 // dependencies {
-//     implementation "org.mifos.commons:mifos-commons-boot-starter-reactive:0.1.0-SNAPSHOT"
+//     implementation "org.mifos.commons:central-commons-boot-starter-reactive"
 // }

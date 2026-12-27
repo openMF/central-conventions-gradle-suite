@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     // TODO: fix this; this build module should reside in a separate Git repo
-    implementation "org.mifos.commons:mifos-commons-boot-transport-rest-imperative:0.1.0-SNAPSHOT"
+    implementation "org.mifos.commons:central-commons-boot-transport-rest-imperative"
 
     implementation "tools.jackson.datatype:jackson-datatype-moneta"
     implementation "tools.jackson.datatype:jackson-datatype-eclipse-collections"

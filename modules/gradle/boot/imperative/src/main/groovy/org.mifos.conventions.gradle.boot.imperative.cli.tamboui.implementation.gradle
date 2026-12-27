@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api "org.mifos.commons:mifos-commons-boot-cli-tamboui:0.1.0-SNAPSHOT"
+    api "org.mifos.commons:central-commons-boot-cli-tamboui"
     api "dev.tamboui:tamboui-toolkit"
     api "dev.tamboui:tamboui-css"
     api "dev.tamboui:tamboui-aesh-backend"

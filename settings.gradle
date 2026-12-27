@@ -14,13 +14,13 @@ buildscript {
     }
 
     dependencies {
-        classpath "org.mifos.conventions.gradle:mifos-conventions-gradle-base-plugin:0.1.0-SNAPSHOT"
+        classpath "org.mifos.conventions.gradle:central-conventions-gradle-base-plugin:0.1.0-SNAPSHOT"
     }
 }
 
 apply plugin: "org.mifos.conventions.gradle.base.layout"
 
-rootProject.name = "mifos-conventions-gradle-suite"
+rootProject.name = "central-conventions-gradle-suite"
 
 mifos {
     project {
@@ -40,19 +40,19 @@ mifos {
     }
 }
 
-include(":mifos-conventions-gradle-doc")
-project(":mifos-conventions-gradle-doc").projectDir = file("${rootDir}/modules/gradle/doc")
-include(":mifos-conventions-gradle-boot-core")
-project(":mifos-conventions-gradle-boot-core").projectDir = file("${rootDir}/modules/gradle/boot/core")
-include(":mifos-conventions-gradle-boot-imperative")
-project(":mifos-conventions-gradle-boot-imperative").projectDir = file("${rootDir}/modules/gradle/boot/imperative")
-include(":mifos-conventions-gradle-boot-reactive")
-project(":mifos-conventions-gradle-boot-reactive").projectDir = file("${rootDir}/modules/gradle/boot/reactive")
-include(":mifos-conventions-gradle-boot-layout")
-project(":mifos-conventions-gradle-boot-layout").projectDir = file("${rootDir}/modules/gradle/boot/layout")
-include(":mifos-conventions-gradle-template")
-project(":mifos-conventions-gradle-template").projectDir = file("${rootDir}/modules/gradle/template")
-include(":mifos-conventions-gradle-lint")
-project(":mifos-conventions-gradle-lint").projectDir = file("${rootDir}/modules/gradle/lint")
-include(":mifos-conventions-gradle-analytics")
-project(":mifos-conventions-gradle-analytics").projectDir = file("${rootDir}/modules/gradle/analytics")
+include(":central-conventions-gradle-doc")
+project(":central-conventions-gradle-doc").projectDir = file("${rootDir}/modules/gradle/doc")
+include(":central-conventions-gradle-boot-core")
+project(":central-conventions-gradle-boot-core").projectDir = file("${rootDir}/modules/gradle/boot/core")
+include(":central-conventions-gradle-boot-imperative")
+project(":central-conventions-gradle-boot-imperative").projectDir = file("${rootDir}/modules/gradle/boot/imperative")
+include(":central-conventions-gradle-boot-reactive")
+project(":central-conventions-gradle-boot-reactive").projectDir = file("${rootDir}/modules/gradle/boot/reactive")
+include(":central-conventions-gradle-boot-layout")
+project(":central-conventions-gradle-boot-layout").projectDir = file("${rootDir}/modules/gradle/boot/layout")
+include(":central-conventions-gradle-template")
+project(":central-conventions-gradle-template").projectDir = file("${rootDir}/modules/gradle/template")
+include(":central-conventions-gradle-lint")
+project(":central-conventions-gradle-lint").projectDir = file("${rootDir}/modules/gradle/lint")
+include(":central-conventions-gradle-analytics")
+project(":central-conventions-gradle-analytics").projectDir = file("${rootDir}/modules/gradle/analytics")
