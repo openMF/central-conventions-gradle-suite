@@ -71,7 +71,7 @@ buildscript {
     }
 
     dependencies {
-        classpath "org.mifos.conventions.gradle:mifos-conventions-gradle-template:0.1.0-SNAPSHOT"
+        classpath "org.mifos.conventions.gradle:central-conventions-gradle-template:0.1.0-SNAPSHOT"
     }
 }
 
