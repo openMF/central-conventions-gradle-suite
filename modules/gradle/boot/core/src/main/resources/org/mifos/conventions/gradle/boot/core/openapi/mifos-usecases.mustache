@@ -60,16 +60,16 @@ public class {{usecaseClassname}} implements MifosUsecase<{{usecaseClassname}}.R
         return new Response();
 {{/void}}
 {{^void}}
-        var mifosResult = api.{{operationId}}({{{x-mifos-usecase-args}}}){{#useResponseEntity}}.getBody(){{/useResponseEntity}};
-        var mifosResponse = new Response();
+        var result = api.{{operationId}}({{{x-mifos-usecase-args}}}){{#useResponseEntity}}.getBody(){{/useResponseEntity}};
+        var response = new Response();
 
-        if (mifosResult != null) {
+        if (result != null) {
 {{#assignments}}
-            mifosResponse.{{setter}}({{{value}}});
+            response.{{setter}}({{{value}}});
 {{/assignments}}
         }
 
-        return mifosResponse;
+        return response;
 {{/void}}
 {{/x-mifos-usecase-response}}
     }

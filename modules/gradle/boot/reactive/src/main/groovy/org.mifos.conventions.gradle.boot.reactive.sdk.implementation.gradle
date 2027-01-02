@@ -9,8 +9,21 @@ var mifosSdkUsecasesEnabled = (findProperty("mifos.projects.sdk.usecases.enabled
 if(file("${projectDir}/src/main/resources/openapi").exists()) {
     sourceSets.main.java.srcDirs += ["${projectDir}/build/generated/sources/openapi/src/main/java"]
 
-    file("${projectDir}/src/main/resources/openapi").listFiles().eachWithIndex { file, index  ->
+    // sorted, so that the task indexes are the same on every machine
+    var specs = file("${projectDir}/src/main/resources/openapi").listFiles().sort { it.name }
+
+    specs.eachWithIndex { file, index  ->
         var sdkBasePackage = "${ext["mifos.projects.base.package"]}.${project.layout.projectDirectory.asFile.parentFile.parentFile.parentFile.name}.sdk.${project.layout.projectDirectory.asFile.parentFile.name}".toString()
+
+        // Several specs in one module define classes with the same name (models, "DefaultApi", configurators...) and would
+        // overwrite each other, so each one gets its own package, e.g. "twilio-insights-v1.yaml" -> "insights_v1"
+        var sdkName = project.layout.projectDirectory.asFile.parentFile.name
+        var specName = file.name.replaceFirst(/\.[^.]+$/, "").toLowerCase()
+        if(specName.startsWith("${sdkName}-")) {
+            specName = specName.substring(sdkName.length() + 1)
+        }
+        specName = specName.replaceAll(/[^a-z0-9]+/, "_").replaceFirst(/^(?=[0-9])/, "_")
+        var implementationPackage = "${sdkBasePackage}.implementation${specs.size() > 1 ? ".${specName}" : ""}".toString()
 
         tasks.register("openApiGenerateMifosSdk${index}", GenerateTask) {
             group = "openapi tools"
@@ -28,13 +41,13 @@ if(file("${projectDir}/src/main/resources/openapi").exists()) {
                 dependsOn "mifosOpenApiTemplates"
             }
             groupId = "${project.group}"
-            apiPackage = "${sdkBasePackage}.implementation".toString()
-            invokerPackage = "${sdkBasePackage}.implementation.invoker".toString()
-            modelPackage = "${sdkBasePackage}.implementation.models".toString()
+            apiPackage = implementationPackage
+            invokerPackage = "${implementationPackage}.invoker".toString()
+            modelPackage = "${implementationPackage}.models".toString()
             configOptions = [
                     licenseName: "MPL-2.0",
                     licenseUrl: "http://mozilla.org/MPL/2.0/",
-                    configPackage: "${sdkBasePackage}.implementation.config".toString(),
+                    configPackage: "${implementationPackage}.config".toString(),
                     generateBuilders : "false",
                     legacyDiscriminatorBehavior: "true",
                     skipOperationExample: "true",
@@ -57,9 +70,16 @@ if(file("${projectDir}/src/main/resources/openapi").exists()) {
                     hideGenerationTimestamp: "true",
                     containerDefaultToNull: "true",
                     documentationProvider: "none",
-                    useTags: "true",
-                    // MifosUsecase wrappers go to <sdkBasePackage>.<last segment of the OpenAPI tag>
-                    mifosUsecaseBasePackage: sdkBasePackage
+                    useTags: "true"
+            ]
+            // NOTE: not in "configOptions", the Gradle plugin drops options there that the generator didn't register
+            additionalProperties = [
+                    // MifosUsecase wrappers go to <implementationPackage>.usecase
+                    mifosUsecaseBasePackage: implementationPackage,
+                    // removed from the start of the API group, e.g. "MessagingV1AlphaSender" -> "AlphaSender"
+                    mifosUsecaseApiName: specs.size() > 1 ? specName : sdkName,
+                    // with several specs the package already names the API: "AccountsV1SafelistApi" -> "SafelistApi"
+                    mifosStripApiName: (specs.size() > 1).toString()
             ]
             generateModelTests = false
             generateApiTests = false

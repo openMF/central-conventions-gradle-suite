@@ -39,8 +39,9 @@ import org.openapitools.codegen.templating.GeneratorTemplateContentLocator;
 import org.openapitools.codegen.templating.TemplateManagerOptions;
 
 /// Spring generator that additionally wraps every operation of a generated `*Api` client in a `MifosUsecase` Spring
-/// bean (see `mifos-usecases.mustache`): one `<OperationId>Usecase` class per operation, with nested `Request` and
-/// `Response` types, in the package `<mifosUsecaseBasePackage>.<last segment of the OpenAPI tag>`.
+/// bean (see `mifos-usecases.mustache`): one `<Group><OperationId>Usecase` class per operation, with nested `Request` and
+/// `Response` types, in the package `<mifosUsecaseBasePackage>.usecase`. The group is the last segment of the OpenAPI tag;
+/// operations without a tag have no group prefix.
 ///
 /// Every operation input becomes an attribute of the use case request: path, query, header, cookie and form
 /// parameters one-to-one, an object request body flattened to its top-level properties. Attributes with the same name
@@ -49,18 +50,29 @@ import org.openapitools.codegen.templating.TemplateManagerOptions;
 /// Additional properties:
 /// - `mifosUsecases`: set to `false` to disable the use case generation
 /// - `mifosUsecaseBasePackage`: base package of the use cases (default: the API package)
+/// - `mifosUsecaseApiName`: name of the API, optionally with a version (e.g. `messaging_v1`); removed from the start of
+///   the tags, so that the use case names don't repeat it
+/// - `mifosStripApiName`: set to `true` to also remove the API name from the `*Api` and model class names, e.g.
+///   `AccountsV1AuthTokenPromotionApi` becomes `AuthTokenPromotionApi` (default: `false`)
 @Slf4j
 public class MifosSpringCodegen extends SpringCodegen {
     public static final String NAME = "mifos-spring";
     public static final String MIFOS_USECASES = "mifosUsecases";
     public static final String MIFOS_USECASE_BASE_PACKAGE = "mifosUsecaseBasePackage";
+    public static final String MIFOS_USECASE_API_NAME = "mifosUsecaseApiName";
+    public static final String MIFOS_STRIP_API_NAME = "mifosStripApiName";
     public static final String USECASE_TEMPLATE = "mifos-usecases.mustache";
 
+    private static final String UNTAGGED = "default";
     private static final Pattern INLINE_ENUM = Pattern.compile("(?<![\\w.])([A-Z]\\w*Enum)\\b");
     private static final Pattern TAG_SEPARATOR = Pattern.compile("[./\\\\:>|]+");
+    private static final String API_VERSION = "[^A-Za-z0-9]*[vV]?\\d++";
+    private static final String WORD_START = "(?:[^A-Za-z0-9]+(?=[A-Za-z0-9])|(?=[A-Z]))";
+    private static final Pattern WORD_SEPARATOR = Pattern.compile("[^A-Za-z0-9]+");
 
     private TemplateManager usecaseTemplates;
     private final Set<File> writtenUsecases = new HashSet<>();
+    private final Map<String, String> shortModelNames = new HashMap<>();
 
     @Override
     public String getName() {
@@ -70,6 +82,20 @@ public class MifosSpringCodegen extends SpringCodegen {
     @Override
     public String getHelp() {
         return "Generates a Spring client/server with Mifos use case wrappers for every API operation.";
+    }
+
+    @Override
+    public String toApiName(String name) {
+        return super.toApiName(stripApiNameEnabled() ? withoutApiName(name) : name);
+    }
+
+    @Override
+    public String toModelName(String name) {
+        if (name == null || !stripApiNameEnabled()) {
+            return super.toModelName(name);
+        }
+
+        return super.toModelName(shortModelNames.computeIfAbsent(name, this::shortModelName));
     }
 
     @Override
@@ -121,7 +147,7 @@ public class MifosSpringCodegen extends SpringCodegen {
         var argExpressions = args.stream().map(Supplier::get).collect(Collectors.joining(", "));
 
         var ext = operation.vendorExtensions;
-        ext.put("x-mifos-usecase-name", camelize(operation.operationId));
+        ext.put("x-mifos-usecase-name", usecaseName(operation));
         ext.put(
                 "x-mifos-usecase-attributes",
                 attributes.values().stream().map(Attribute::toMap).toList());
@@ -144,7 +170,7 @@ public class MifosSpringCodegen extends SpringCodegen {
     /// Renders one use case file per operation; API templates can only produce one file per tag.
     private void writeUsecase(OperationsMap objs, CodegenOperation operation) {
         // TODO: fix configuration, base package configuration doesn't seem to change
-        var usecasePackage = usecaseBasePackage() + ".usecase." + tagPackageSegment(operation);
+        var usecasePackage = usecaseBasePackage() + ".usecase";
         var usecaseName = operation.vendorExtensions.get("x-mifos-usecase-name") + "Usecase";
 
         var data = new HashMap<>(additionalProperties);
@@ -196,35 +222,122 @@ public class MifosSpringCodegen extends SpringCodegen {
                 .orElse(apiPackage());
     }
 
-    /// Package segment for the operation's group: the last segment of the original OpenAPI tag name (e.g.
-    /// `clients/loans` → `loans`). Operations are grouped under their sanitized tag (`baseName`), so the original
-    /// name is looked up from the operation's tags; without tags the group name itself is used.
-    private String tagPackageSegment(CodegenOperation operation) {
+    /// Use case name without the `Usecase` suffix: the operation prefixed with its group. A group name at the end of the
+    /// operation is not repeated: `CreateCredentialAws` in the group `Aws` becomes `AwsCreateCredential`.
+    private String usecaseName(CodegenOperation operation) {
+        var group = groupName(operation);
+        var name = camelize(operation.operationId);
+
+        if (!group.isEmpty() && name.length() > group.length() && name.endsWith(group)) {
+            name = name.substring(0, name.length() - group.length());
+        }
+
+        return group + name;
+    }
+
+    /// Name of the operation's group as a class name prefix: the last segment of the original OpenAPI tag name (e.g.
+    /// `clients/loans` → `Loans`). Operations are grouped under their sanitized tag (`baseName`), so the original
+    /// name is looked up from the operation's tags; without tags the group name itself is used. A leading API name is
+    /// removed (see [#withoutApiName]). Empty for operations without a tag.
+    private String groupName(CodegenOperation operation) {
         var tag = Optional.ofNullable(operation.tags).orElse(List.of()).stream()
                 .map(Tag::getName)
                 .filter(name -> sanitizeTag(name).equals(operation.baseName))
                 .findFirst()
                 .orElse(operation.baseName);
 
-        if (StringUtils.isNotEmpty(tag)) {
-            var segments = TAG_SEPARATOR.split(tag.strip());
-            var segment = segments.length == 0 ? "" : segments[segments.length - 1];
-            segment = segment.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "");
-
-            if (segment.isEmpty()) {
-                segment = "default";
-            }
-            if (Character.isDigit(segment.charAt(0))) {
-                segment = "_" + segment;
-            }
-            if (isReservedWord(segment)) {
-                segment = segment + "_";
-            }
-
-            return segment;
+        // the generator assigns operations without a tag to the group "default"
+        if (StringUtils.isBlank(tag) || UNTAGGED.equalsIgnoreCase(tag.strip())) {
+            return "";
         }
 
-        return "";
+        var segments = TAG_SEPARATOR.split(tag.strip());
+        var segment = segments.length == 0 ? "" : withoutApiName(segments[segments.length - 1].strip());
+        var group = WORD_SEPARATOR
+                .splitAsStream(segment)
+                .map(StringUtils::capitalize)
+                .collect(Collectors.joining());
+
+        return !group.isEmpty() && Character.isDigit(group.charAt(0)) ? "_" + group : group;
+    }
+
+    /// Removes the API name and an optional version or date from the start of a tag: with the API name `messaging_v1`
+    /// `MessagingV1AlphaSender` becomes `AlphaSender`, with `api_v2010` `Api20100401Account` becomes `Account`. Only whole
+    /// words are removed (`FlexibleSender` is not changed by `flex`), and never the complete tag.
+    private String withoutApiName(String tag) {
+        return withoutApiName(tag, "(?:" + API_VERSION + ")?+");
+    }
+
+    private String withoutApiName(String name, String version) {
+        var apiName = apiNamePattern();
+
+        return apiName.isEmpty() ? name : name.replaceFirst("^" + apiName + version + WORD_START, "");
+    }
+
+    /// Regular expression for the API name without its version; the words of the name can be separated differently in tags
+    /// and schemas ("ip_messaging" vs "IpMessaging"). Empty without an API name.
+    private String apiNamePattern() {
+        var name = Optional.ofNullable(additionalProperties.get(MIFOS_USECASE_API_NAME))
+                .map(Object::toString)
+                .orElse("")
+                .replaceFirst("[^A-Za-z0-9]*[vV]\\d+$", "")
+                .replaceAll("[^A-Za-z0-9]", "");
+
+        return name.isEmpty() ? "" : "(?i:" + String.join("[^A-Za-z0-9]*", name.split("")) + ")";
+    }
+
+    /// Schema name without the API name: `accounts.v1.auth_token_promotion` becomes `auth_token_promotion`. The generator
+    /// also passes names that are already shortened, so a name without a version (`SyncListItem` in `sync_v1`) is only
+    /// changed if the spec uses the plain API name as a namespace (`preview.sync.service`). The full name is kept if the
+    /// short one is a reserved word, a type the generator imports from elsewhere, or belongs to another schema, which would
+    /// overwrite one of the two classes.
+    private String shortModelName(String name) {
+        var shortName = withoutApiName(name, API_VERSION);
+
+        if (shortName.equals(name) && apiNameIsNamespace()) {
+            shortName = withoutApiName(name, "");
+        }
+
+        if (shortName.equals(name)) {
+            return name;
+        }
+
+        var key = nameKey(name);
+        var shortKey = nameKey(shortName);
+        var clash = schemaNames().stream()
+                .filter(other -> !nameKey(other).equals(key))
+                .anyMatch(other -> nameKey(other).equals(shortKey)
+                        || nameKey(withoutApiName(other, API_VERSION)).equals(shortKey));
+
+        // e.g. "Schema": the generator would import the Swagger annotation instead of the model
+        var imported = importMapping().keySet().stream().anyMatch(type -> nameKey(type).equals(shortKey));
+
+        if (clash || imported || isReservedWord(shortKey)) {
+            log.info("Schema '{}' keeps its full name, '{}' is already used or reserved", name, shortName);
+            return name;
+        }
+
+        return shortName;
+    }
+
+    private boolean apiNameIsNamespace() {
+        var apiName = apiNamePattern();
+
+        return !apiName.isEmpty()
+                && schemaNames().stream().anyMatch(name -> name.matches(apiName + "\\.(?![vV]?\\d).+"));
+    }
+
+    private Set<String> schemaNames() {
+        return openAPI == null
+                        || openAPI.getComponents() == null
+                        || openAPI.getComponents().getSchemas() == null
+                ? Set.of()
+                : openAPI.getComponents().getSchemas().keySet();
+    }
+
+    /// Names with the same key end up in the same class file (on case-insensitive file systems).
+    private static String nameKey(String name) {
+        return name.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
     }
 
     /// Returns the existing attribute with the same name (merging clashing inputs into one field) or creates one.
@@ -283,7 +396,7 @@ public class MifosSpringCodegen extends SpringCodegen {
     }
 
     /// The body model whose top-level properties get flattened, or `null` if the body is kept as a single attribute
-    /// (arrays, maps, primitives, free-form objects, models without properties).
+    /// (arrays, maps, primitives, free-form objects, `oneOf` interfaces, models without properties).
     private CodegenModel flattenableModel(CodegenParameter param, Map<String, CodegenModel> models) {
         if (param.isArray || param.isMap || param.isPrimitiveType || param.isFile || param.isBinary) {
             return null;
@@ -291,11 +404,17 @@ public class MifosSpringCodegen extends SpringCodegen {
 
         var model = Optional.ofNullable(models.get(param.dataType)).orElseGet(() -> models.get(param.baseType));
 
-        if (model == null || model.isEnum || topLevelProperties(model).isEmpty()) {
+        if (model == null || model.isEnum || isOneOfInterface(model) || topLevelProperties(model).isEmpty()) {
             return null;
         }
 
         return model;
+    }
+
+    /// `oneOf` schemas are generated as interfaces: the model lists the properties of its variants, but the Java type has
+    /// neither accessors for them nor a constructor, so it can't be flattened.
+    private static boolean isOneOfInterface(CodegenModel model) {
+        return Boolean.parseBoolean(String.valueOf(model.vendorExtensions.get("x-is-one-of-interface")));
     }
 
     /// Top-level properties of a model, including inherited ones (`allOf`).
@@ -321,7 +440,8 @@ public class MifosSpringCodegen extends SpringCodegen {
     }
 
     /// Maps the `*Api` result to use case response attributes: an object model is flattened to its top-level
-    /// properties, anything else (simple types, containers, enums, free-form objects) becomes a single `value`
+    /// properties, anything else (simple types, containers, enums, free-form objects, `oneOf` interfaces) becomes a
+    /// single `value`
     /// attribute; operations without a response body get an empty response.
     private Map<String, Object> response(CodegenOperation operation, Map<String, CodegenModel> models) {
         var response = new HashMap<String, Object>();
@@ -338,17 +458,20 @@ public class MifosSpringCodegen extends SpringCodegen {
         var assignments = new ArrayList<Map<String, Object>>();
         var model = operation.returnContainer == null ? models.get(operation.returnType) : null;
 
-        if (model != null && !model.isEnum && !topLevelProperties(model).isEmpty()) {
+        if (model != null
+                && !model.isEnum
+                && !isOneOfInterface(model)
+                && !topLevelProperties(model).isEmpty()) {
             for (var property : topLevelProperties(model)) {
                 var attribute = new Attribute(property.name, propertyType(model, property), property.required);
                 attributes.add(attribute.toMap());
                 assignments.add(Map.of(
-                        "setter", attribute.toMap().get("setter"), "value", "mifosResult." + property.getter + "()"));
+                        "setter", attribute.toMap().get("setter"), "value", "result." + property.getter + "()"));
             }
         } else {
             var attribute = new Attribute("value", type, false);
             attributes.add(attribute.toMap());
-            assignments.add(Map.of("setter", attribute.toMap().get("setter"), "value", "mifosResult"));
+            assignments.add(Map.of("setter", attribute.toMap().get("setter"), "value", "result"));
         }
 
         response.put("void", false);
@@ -376,6 +499,10 @@ public class MifosSpringCodegen extends SpringCodegen {
 
     private boolean usecasesEnabled() {
         return booleanProperty(MIFOS_USECASES, true);
+    }
+
+    private boolean stripApiNameEnabled() {
+        return booleanProperty(MIFOS_STRIP_API_NAME, false);
     }
 
     private boolean booleanProperty(String name, boolean defaultValue) {
